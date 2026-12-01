@@ -923,6 +923,102 @@ import { extractImpiSolicitud } from './extractSolicitud.mjs';
     if (opt) opt.classList.add("checked");
   }
 
+  // Sufijos de persona moral mexicana más comunes, para decidir si el
+  // nombre del titular del título es una persona física o una empresa.
+  var ENTIDAD_MORAL_RE = /\b(S\.?\s*A\.?(\s*DE\s*C\.?\s*V\.?)?|S\.?\s*DE\s*R\.?\s*L\.?(\s*DE\s*C\.?\s*V\.?)?|S\.?\s*C\.?|A\.?\s*C\.?|S\.?\s*A\.?\s*P\.?\s*I\.?|S\.?\s*A\.?\s*B\.?)\.?\s*$/i;
+
+  // El título solo trae el nombre completo del titular en un solo bloque
+  // de texto (sin distinguir nombre(s)/apellidos ni física/moral). Mejor
+  // esfuerzo: si termina en un sufijo de empresa se trata como persona
+  // moral; si no, se asume la convención "Nombre(s) ApellidoPaterno
+  // ApellidoMaterno" y se toman las últimas 2 palabras como apellidos.
+  function splitNombreTitular(nombreCompleto) {
+    var nombre = (nombreCompleto || "").trim();
+    if (ENTIDAD_MORAL_RE.test(nombre)) {
+      return { tipo: "moral", denominacion: nombre };
+    }
+    var words = nombre.split(/\s+/).filter(Boolean);
+    if (words.length >= 3) {
+      return { tipo: "fisica", nombres: words.slice(0, -2).join(" "), apellido1: words[words.length - 2], apellido2: words[words.length - 1] };
+    }
+    if (words.length === 2) {
+      return { tipo: "fisica", nombres: words[0], apellido1: words[1], apellido2: "" };
+    }
+    return { tipo: "fisica", nombres: nombre, apellido1: "", apellido2: "" };
+  }
+
+  // El domicilio del título viene como un solo bloque de texto corrido,
+  // p. ej. "CALLE NUM. EXT. 123, COLONIA MUNICIPIO, ENTIDAD CP MEXICO".
+  // No hay separador fiable entre colonia y municipio cuando no llevan
+  // coma entre sí, así que se toma la última palabra de ese tramo como
+  // municipio (mejor esfuerzo) y el resto como colonia — calibrado contra
+  // un título real; revisar siempre antes de generar el PDF.
+  function parseDomicilioTitulo(blob) {
+    var text = (blob || "").trim();
+    if (!text) return {};
+    var result = {};
+
+    var mExt = text.match(/N[UÚ]M\.?\s*EXT\.?\s*([0-9A-Z-]+)/i);
+    if (mExt) result.numExt = mExt[1];
+    var mInt = text.match(/N[UÚ]M\.?\s*INT\.?\s*([0-9A-Z-]+)/i);
+    if (mInt) result.numInt = mInt[1];
+
+    var calleMatch = text.match(/^(.+?)\s+N[UÚ]M\.?\s*EXT\.?/i);
+    if (calleMatch) result.calle = calleMatch[1].replace(/,\s*$/, "").trim();
+
+    var mCp = text.match(/\b(\d{4,5})\b\s+M[EÉ]XICO\s*$/i);
+    if (mCp) result.cp = mCp[1];
+
+    var mEntidad = text.match(/,\s*([A-ZÁÉÍÓÚÑ\s]+?)\s+\d{4,5}\s+M[EÉ]XICO\s*$/i);
+    if (mEntidad) result.entidad = mEntidad[1].trim();
+
+    if (mExt && mEntidad) {
+      var extIdx = text.indexOf(mExt[0]);
+      var afterNum = text.slice(extIdx + mExt[0].length);
+      var lastCommaIdx = afterNum.lastIndexOf(",");
+      if (lastCommaIdx !== -1) {
+        var middle = afterNum.slice(0, lastCommaIdx).replace(/^,/, "").trim();
+        var words = middle.split(/\s+/).filter(Boolean);
+        if (words.length > 1) {
+          result.municipio = words[words.length - 1];
+          result.colonia = words.slice(0, -1).join(" ");
+        } else if (words.length === 1) {
+          result.colonia = words[0];
+        }
+      }
+    }
+    return result;
+  }
+
+  // Llena los campos de domicilio para notificaciones con lo que haya
+  // disponible en "dom" (campos vacíos se ignoran, no se sobreescriben).
+  function fillDomicilio(dom) {
+    if (!dom) return;
+    if (dom.cp) $("f_cp").value = dom.cp;
+    if (dom.calle) $("f_calle").value = dom.calle;
+    if (dom.numExt) $("f_numExt").value = dom.numExt;
+    if (dom.numInt) $("f_numInt").value = dom.numInt;
+    if (dom.colonia) $("f_colonia").value = dom.colonia;
+    if (dom.municipio) $("f_municipio").value = dom.municipio;
+    if (dom.entidad) $("f_entidad").value = dom.entidad;
+  }
+
+  // Llena el panel de Titular (física u moral) a partir del nombre
+  // completo que trae el título, y cambia el toggle si hace falta.
+  function fillTitularDesdeNombreCompleto(nombreCompleto) {
+    var partes = splitNombreTitular(nombreCompleto);
+    if (partes.tipo === "moral") {
+      $("f_denominacion").value = partes.denominacion;
+      var btnMoral = document.querySelector('.segmented button[data-persona="moral"]');
+      if (btnMoral) btnMoral.click();
+    } else {
+      if (partes.nombres) $("f_nombres").value = partes.nombres;
+      if (partes.apellido1) $("f_apellido1").value = partes.apellido1;
+      if (partes.apellido2) $("f_apellido2").value = partes.apellido2;
+    }
+    return partes;
+  }
+
   function applyAutofill(tituloData, solicitudData) {
     if (tituloData && tituloData.registro) $("f_numeroRegistro").value = tituloData.registro;
 
@@ -968,14 +1064,21 @@ import { extractImpiSolicitud } from './extractSolicitud.mjs';
         if (btnMoral) btnMoral.click();
       }
 
+      // Si ninguno de los dos bloques trajo datos (p. ej. el parser no
+      // reconoció el layout de esta solicitud en particular) y sí tenemos
+      // título, usamos el nombre del titular como respaldo.
+      if (!Object.values(pf).some(Boolean) && !Object.values(pm).some(Boolean) &&
+          tituloData && tituloData.titulares && tituloData.titulares[0]) {
+        fillTitularDesdeNombreCompleto(tituloData.titulares[0]);
+      }
+
       var dom = solicitudData.domicilioNotificaciones || {};
-      if (dom.cp) $("f_cp").value = dom.cp;
-      if (dom.calle) $("f_calle").value = dom.calle;
-      if (dom.numExt) $("f_numExt").value = dom.numExt;
-      if (dom.numInt) $("f_numInt").value = dom.numInt;
-      if (dom.colonia) $("f_colonia").value = dom.colonia;
-      if (dom.municipio) $("f_municipio").value = dom.municipio;
-      if (dom.entidad) $("f_entidad").value = dom.entidad;
+      fillDomicilio(dom);
+      // Si la solicitud no trajo domicilio (bloque no reconocido) pero sí
+      // hay título, usamos su domicilio como respaldo (mejor esfuerzo).
+      if (!Object.values(dom).some(Boolean) && tituloData && tituloData.domicilio) {
+        fillDomicilio(parseDomicilioTitulo(tituloData.domicilio));
+      }
 
       var correo = pf.correo || pm.correo;
       if (correo) $("f_correo").value = correo;
@@ -986,11 +1089,21 @@ import { extractImpiSolicitud } from './extractSolicitud.mjs';
         firmaInput.value = nombreFirma;
         firmaInput.dataset.userEdited = "true"; // no lo pise el nombre archivado en Configuración
       }
-    } else if (tituloData && tituloData.titulares && tituloData.titulares[0]) {
-      // Solo se subió el título: el titular es la mejor aproximación al firmante.
-      var firmaInput2 = $("f_nombreFirma");
-      firmaInput2.value = tituloData.titulares[0];
-      firmaInput2.dataset.userEdited = "true";
+    } else if (tituloData) {
+      // Solo se subió el título: se usa el nombre del titular para el
+      // panel de Titular, el domicilio (mejor esfuerzo) y la firma.
+      if (tituloData.titulares && tituloData.titulares[0]) {
+        fillTitularDesdeNombreCompleto(tituloData.titulares[0]);
+        if (tituloData.titulares.length > 1) {
+          var contFisica = $("f_continuaFisica"), contMoral = $("f_continuaMoral");
+          if (contFisica) contFisica.checked = true;
+          if (contMoral) contMoral.checked = true;
+        }
+        var firmaInput2 = $("f_nombreFirma");
+        firmaInput2.value = tituloData.titulares[0];
+        firmaInput2.dataset.userEdited = "true";
+      }
+      if (tituloData.domicilio) fillDomicilio(parseDomicilioTitulo(tituloData.domicilio));
     }
   }
 

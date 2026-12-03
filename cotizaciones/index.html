@@ -98,6 +98,7 @@ a { color: var(--blue); }
 .field:last-child { margin-bottom: 0; }
 .field label { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
 .field .hint { font-size: 11.5px; color: var(--ink-faint); margin-top: -2px; line-height: 1.4; }
+.hint { font-size: 11.5px; color: var(--ink-faint); line-height: 1.4; }
 
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 480px) { .field-row { grid-template-columns: 1fr; } }
@@ -124,6 +125,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--b
 
 .row-comment-toggle-field { flex-direction: column; gap: 8px; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 2px; }
 .row-comment-toggle-field .comment-text { min-height: 60px; font-size: 13px; }
+
+.radio-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.radio-option { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink-muted); cursor: pointer; }
+.radio-option input[type="radio"] { width: 15px; height: 15px; }
+
+.payment-row { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }
+.payment-row .field-row { margin-bottom: 0; }
+.payment-row .remove-row-btn { align-self: flex-end; }
+#paymentSumHint.ok { color: var(--success); font-weight: 600; }
+#paymentSumHint.warn { color: var(--danger); font-weight: 600; }
 
 fieldset { border: none; padding: 0; margin: 0; }
 
@@ -235,6 +246,14 @@ fieldset { border: none; padding: 0; margin: 0; }
 .pv-totals-row.grand .lbl3 { font-family: "Poppins", sans-serif; font-weight: 700; font-size: 13.5px; color: #0a2f66; }
 .pv-totals-row.grand .val3 { font-family: "Poppins", sans-serif; font-weight: 700; font-size: 21px; color: #0a2f66; }
 
+.pv-payment-plan { border: 0.3mm solid #d8dce6; border-radius: 2mm; padding: 5mm 6mm; margin-top: 4mm; background: #f7f9fd; }
+.pv-payment-plan .pp-title { font-family: "Poppins", sans-serif; font-weight: 700; font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: #5b6478; margin: 0 0 3mm; }
+.pv-payment-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; font-size: 12px; color: #1a2233; padding: 1.5mm 0; border-bottom: 0.3mm dashed #d8dce6; }
+.pv-payment-row:last-child { border-bottom: none; }
+.pv-payment-row .pp-num { font-weight: 700; color: #0a2f66; flex-shrink: 0; }
+.pv-payment-row .pp-cuando { flex: 1; color: #5b6478; }
+.pv-payment-row .pp-monto { font-family: "Poppins", sans-serif; font-weight: 700; color: #0050c6; flex-shrink: 0; }
+
 .pv-disclaimer { font-size: 10px; color: #1a2233; line-height: 1.5; border-top: 0.3mm dashed #d8dce6; padding-top: 3mm; margin-top: 6mm; }
 
 .pv-fiscal-ad { margin-top: 8mm; border: 0.4mm solid #0050c6; border-radius: 3mm; padding: 7mm; background: linear-gradient(180deg, #eaf1fc, #f7f9fd); }
@@ -323,15 +342,37 @@ fieldset { border: none; padding: 0; margin: 0; }
       </fieldset>
 
       <fieldset>
-        <p class="section-label">Descuento e IVA</p>
-        <div class="field">
-          <label for="discountPct">% de descuento por pronto pago (opcional)</label>
+        <p class="section-label">Ajuste de pago e IVA</p>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="paymentAdj" id="adjNone" value="none" checked /> Ninguno</label>
+          <label class="radio-option"><input type="radio" name="paymentAdj" id="adjDiscount" value="discount" /> Descuento por pronto pago</label>
+          <label class="radio-option"><input type="radio" name="paymentAdj" id="adjFinancing" value="financing" /> Costo por financiamiento</label>
+        </div>
+        <div class="field" id="discountField" style="display:none;">
+          <label for="discountPct">% de descuento por pronto pago</label>
           <div class="pct-input-wrap"><input type="number" id="discountPct" min="0" max="100" step="1" placeholder="0" /><span>%</span></div>
+        </div>
+        <div class="field-row" id="financingFields" style="display:none;">
+          <div class="field">
+            <label for="financingPct">% de costo por financiamiento</label>
+            <div class="pct-input-wrap"><input type="number" id="financingPct" min="0" max="100" step="1" placeholder="0" /><span>%</span></div>
+          </div>
+          <div class="field">
+            <label for="financingMonths">Meses de financiamiento</label>
+            <input type="number" id="financingMonths" min="1" step="1" placeholder="6" />
+          </div>
         </div>
         <div class="checkbox-field">
           <input type="checkbox" id="ivaToggle" checked />
           <label for="ivaToggle">Aplicar IVA (16%)</label>
         </div>
+      </fieldset>
+
+      <fieldset>
+        <p class="section-label">Plan de pagos (opcional)</p>
+        <div id="paymentRows"></div>
+        <button type="button" class="add-row-btn" id="addPaymentBtn">+ Agregar pago</button>
+        <p class="hint" id="paymentSumHint" style="margin-top:8px;"></p>
       </fieldset>
 
       <fieldset>
@@ -378,6 +419,7 @@ fieldset { border: none; padding: 0; margin: 0; }
             <div id="pvTotalsWrap"></div>
             <p class="pv-disclaimer">Cotización de referencia. Los tiempos son estimados y dependen de los plazos y cargas de trabajo del IMPI, por lo que pueden variar. Precios sujetos a cambio sin previo aviso según la tarifa vigente de Marca Segura. El descuento por pronto pago aplica anticipando o pagando dentro de los primeros 5 días de emisión de esta cotización.</p>
           </div>
+          <div id="pvPaymentPlan"></div>
           <div id="pvFiscalAd"></div>
         </div>
       </div>
@@ -818,17 +860,45 @@ fieldset { border: none; padding: 0; margin: 0; }
 
   $("addRowBtn").addEventListener("click", addTramiteRow);
 
+  // ---------- payment adjustment (descuento / financiamiento son excluyentes) ----------
+  function getPaymentAdj() {
+    var el = document.querySelector('input[name="paymentAdj"]:checked');
+    return el ? el.value : "none";
+  }
+
+  function syncPaymentAdjFields() {
+    var adj = getPaymentAdj();
+    $("discountField").style.display = adj === "discount" ? "flex" : "none";
+    $("financingFields").style.display = adj === "financing" ? "grid" : "none";
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="paymentAdj"]'), function (radio) {
+    radio.addEventListener("change", function () {
+      syncPaymentAdjFields();
+      renderPreview();
+    });
+  });
+
   // ---------- totals ----------
   function computeTotals() {
     var subtotal = 0;
     rows.forEach(function (row) { subtotal += (row.unitCost || 0) * row.cantidad; });
-    var discountPct = parseFloat($("discountPct").value) || 0;
+    var adj = getPaymentAdj();
+    var discountPct = adj === "discount" ? (parseFloat($("discountPct").value) || 0) : 0;
     var discountAmt = subtotal * (discountPct / 100);
-    var afterDiscount = subtotal - discountAmt;
+    var financingPct = adj === "financing" ? (parseFloat($("financingPct").value) || 0) : 0;
+    var financingMonths = adj === "financing" ? (parseInt($("financingMonths").value, 10) || 0) : 0;
+    var financingAmt = subtotal * (financingPct / 100);
+    var afterAdjustment = subtotal - discountAmt + financingAmt;
     var ivaOn = $("ivaToggle").checked;
-    var ivaAmt = ivaOn ? afterDiscount * IVA_RATE : 0;
-    var grandTotal = afterDiscount + ivaAmt;
-    return { subtotal: subtotal, discountPct: discountPct, discountAmt: discountAmt, afterDiscount: afterDiscount, ivaOn: ivaOn, ivaAmt: ivaAmt, grandTotal: grandTotal };
+    var ivaAmt = ivaOn ? afterAdjustment * IVA_RATE : 0;
+    var grandTotal = afterAdjustment + ivaAmt;
+    return {
+      subtotal: subtotal,
+      discountPct: discountPct, discountAmt: discountAmt,
+      financingPct: financingPct, financingMonths: financingMonths, financingAmt: financingAmt,
+      afterAdjustment: afterAdjustment, ivaOn: ivaOn, ivaAmt: ivaAmt, grandTotal: grandTotal
+    };
   }
 
   // ---------- fiscal impact / ROI ad (fixed illustrative example, always for 1 marca) ----------
@@ -952,6 +1022,10 @@ fieldset { border: none; padding: 0; margin: 0; }
       var totalsHtml = '<div class="pv-totals">';
       totalsHtml += '<div class="pv-totals-row"><span>Subtotal</span><span>' + fmtMoney(t.subtotal) + '</span></div>';
       if (t.discountPct > 0) totalsHtml += '<div class="pv-totals-row"><span>Descuento por pronto pago (-' + t.discountPct + '%)</span><span>-' + fmtMoney(t.discountAmt) + '</span></div>';
+      if (t.financingPct > 0) {
+        var financingLabel = "Costo por financiamiento" + (t.financingMonths > 0 ? " a " + t.financingMonths + " meses" : "") + " (+" + t.financingPct + "%)";
+        totalsHtml += '<div class="pv-totals-row"><span>' + escapeHtml(financingLabel) + '</span><span>+' + fmtMoney(t.financingAmt) + '</span></div>';
+      }
       if (t.ivaOn) totalsHtml += '<div class="pv-totals-row"><span>IVA (16%)</span><span>' + fmtMoney(t.ivaAmt) + '</span></div>';
       totalsHtml += '<div class="pv-totals-row grand"><span class="lbl3">Gran total</span><span class="val3">' + fmtMoney(t.grandTotal) + '</span></div>';
       totalsHtml += '</div>';
@@ -960,10 +1034,11 @@ fieldset { border: none; padding: 0; margin: 0; }
       $("pvTotalsWrap").innerHTML = "";
     }
 
+    renderPaymentPlan();
     renderFiscalAd();
   }
 
-  ["clientName", "brandName", "quoteDate", "discountPct"].forEach(function (id) {
+  ["clientName", "brandName", "quoteDate", "discountPct", "financingPct", "financingMonths"].forEach(function (id) {
     $(id).addEventListener("input", renderPreview);
     $(id).addEventListener("change", renderPreview);
   });
@@ -1094,6 +1169,8 @@ fieldset { border: none; padding: 0; margin: 0; }
     node.querySelectorAll("#pvItems > .pv-item").forEach(function (el) { blockEls.push(el); });
     var totalsBlock = $("pvTotalsBlock");
     if (totalsBlock && totalsBlock.offsetHeight > 0) blockEls.push(totalsBlock);
+    var paymentPlanBlock = $("pvPaymentPlan");
+    if (paymentPlanBlock && paymentPlanBlock.children.length) blockEls.push(paymentPlanBlock);
     var adBlock = $("pvFiscalAd");
     if (adBlock && adBlock.children.length) blockEls.push(adBlock);
 
@@ -1200,6 +1277,79 @@ fieldset { border: none; padding: 0; margin: 0; }
   $("generateBtn").addEventListener("click", handleGenerate);
   $("printBtn").addEventListener("click", function () { window.print(); });
 
+  // ---------- payment plan ----------
+  var payments = [];
+  var paymentSeq = 0;
+
+  function addPaymentRow(prefillMonto, prefillCuando) {
+    paymentSeq++;
+    var el = document.createElement("div");
+    el.className = "payment-row";
+    el.innerHTML =
+      '<div class="field-row">' +
+        '<div class="field"><label>Monto de este pago</label><div class="currency-input-wrap"><span>$</span><input type="number" class="payment-monto" min="0" step="100" placeholder="0" /></div></div>' +
+        '<div class="field"><label>¿Cuándo sería?</label><input type="text" class="payment-cuando" placeholder="Ej. Al firmar, A los 30 días..." /></div>' +
+      '</div>' +
+      '<button type="button" class="remove-row-btn" title="Quitar">✕</button>';
+
+    $("paymentRows").appendChild(el);
+
+    var payment = { id: paymentSeq, el: el, monto: prefillMonto || 0, cuando: prefillCuando || "" };
+    payments.push(payment);
+
+    var montoInput = el.querySelector(".payment-monto");
+    var cuandoInput = el.querySelector(".payment-cuando");
+    var removeBtn = el.querySelector(".remove-row-btn");
+
+    if (prefillMonto) montoInput.value = prefillMonto;
+    if (prefillCuando) cuandoInput.value = prefillCuando;
+
+    montoInput.addEventListener("input", function () {
+      payment.monto = parseFloat(montoInput.value) || 0;
+      renderPreview();
+    });
+    cuandoInput.addEventListener("input", function () {
+      payment.cuando = cuandoInput.value;
+      renderPreview();
+    });
+    removeBtn.addEventListener("click", function () {
+      payments = payments.filter(function (p) { return p.id !== payment.id; });
+      el.remove();
+      renderPreview();
+    });
+
+    renderPreview();
+  }
+
+  $("addPaymentBtn").addEventListener("click", function () { addPaymentRow(); });
+
+  function renderPaymentPlan() {
+    var activePayments = payments.filter(function (p) { return p.monto > 0 || p.cuando.trim(); });
+    var hintEl = $("paymentSumHint");
+    if (!activePayments.length) {
+      $("pvPaymentPlan").innerHTML = "";
+      hintEl.textContent = "";
+      hintEl.className = "hint";
+      return;
+    }
+
+    var t = computeTotals();
+    var sum = payments.reduce(function (s, p) { return s + (p.monto || 0); }, 0);
+    if (Math.abs(sum - t.grandTotal) < 1) {
+      hintEl.textContent = "Suma de pagos: " + fmtMoney(sum) + " — coincide con el gran total.";
+      hintEl.className = "hint ok";
+    } else {
+      hintEl.textContent = "Suma de pagos: " + fmtMoney(sum) + " de " + fmtMoney(t.grandTotal) + " (gran total) — no coincide.";
+      hintEl.className = "hint warn";
+    }
+
+    var rowsHtml = activePayments.map(function (p, i) {
+      return '<div class="pv-payment-row"><span class="pp-num">Pago ' + (i + 1) + '</span><span class="pp-cuando">' + escapeHtml(p.cuando || "—") + '</span><span class="pp-monto">' + fmtMoney(p.monto) + '</span></div>';
+    }).join("");
+
+    $("pvPaymentPlan").innerHTML = '<div class="pv-payment-plan"><p class="pp-title">Plan de pagos</p>' + rowsHtml + '</div>';
+  }
+
   // ---------- init ----------
   var today = new Date();
   var iso = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
@@ -1207,6 +1357,8 @@ fieldset { border: none; padding: 0; margin: 0; }
 
   renderCatalogFields();
   addTramiteRow();
+  addPaymentRow();
+  syncPaymentAdjFields();
 })();
 </script>
 </body>

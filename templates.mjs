@@ -381,13 +381,20 @@ const SHARED_STYLE = `<style>
     margin-bottom:2px;
   }
   .price-window{
-    margin-top:12px;
-    font-size:11.5px;
-    color:var(--blue-deep);
-    font-style:italic;
+    margin-top:14px;
+    background:#FFF1E0;
+    border:1px solid var(--orange);
+    border-radius:3px;
+    padding:10px 14px;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--orange-deep);
+  }
+  .price-window strong{
+    text-decoration:underline;
   }
 
-  .next-page-block{
+  .info-banner{
     margin-top:22px;
     background:var(--blue-ink);
     border-radius:2px;
@@ -397,11 +404,11 @@ const SHARED_STYLE = `<style>
     justify-content:center;
     text-align:center;
   }
-  .next-page-block.standalone{
+  .info-banner.standalone{
     margin-top:auto;
     margin-bottom:40px;
   }
-  .next-page-icon{
+  .info-banner-icon{
     width:40px;
     height:40px;
     min-width:40px;
@@ -413,14 +420,14 @@ const SHARED_STYLE = `<style>
     flex-shrink:0;
     margin-right:16px;
   }
-  .next-page-icon svg{ width:20px; height:20px; }
-  .next-page-title{
+  .info-banner-icon svg{ width:20px; height:20px; }
+  .info-banner-title{
     font-family:'Fraunces', serif;
     font-size:14px;
     font-weight:600;
     color:white;
   }
-  .next-page-desc{
+  .info-banner-desc{
     font-size:12.5px;
     color:var(--paper);
     opacity:0.9;
@@ -443,66 +450,51 @@ const SHARED_STYLE = `<style>
   }
 
   .growth-section{
-    margin-top:20px;
-  }
-  .growth-eyebrow{
-    font-family:'IBM Plex Mono', monospace;
-    font-size:10px;
-    letter-spacing:2px;
-    text-transform:uppercase;
-    color:var(--orange);
-    font-weight:500;
-  }
-  .growth-title{
-    font-family:'Fraunces', serif;
-    font-size:19px;
-    font-weight:600;
-    color:var(--blue-ink);
-    margin-top:4px;
+    margin-top:28px;
   }
   .growth-block{
-    margin-top:14px;
+    margin-top:28px;
     border:1px solid var(--paper-line);
     border-left:3px solid var(--orange);
-    padding:16px 20px;
+    padding:26px 28px;
     display:flex;
     align-items:center;
   }
   .growth-icon{
-    width:46px;
-    height:46px;
-    min-width:46px;
+    width:56px;
+    height:56px;
+    min-width:56px;
     border-radius:50%;
     background:var(--orange);
     display:flex;
     align-items:center;
     justify-content:center;
     flex-shrink:0;
-    margin-right:16px;
+    margin-right:22px;
   }
-  .growth-icon svg{ width:24px; height:24px; }
+  .growth-icon svg{ width:28px; height:28px; }
   .growth-block-title{
     font-family:'Fraunces', serif;
-    font-size:14.5px;
+    font-size:18px;
     font-weight:600;
     color:var(--blue-ink);
   }
   .growth-block-desc{
-    font-size:12px;
+    font-size:13.5px;
     color:var(--blue-deep);
-    margin-top:4px;
-    line-height:1.5;
-    max-width:560px;
+    margin-top:8px;
+    line-height:1.6;
+    max-width:580px;
   }
   .growth-block-desc strong{
     color:var(--blue-ink);
     font-weight:700;
   }
   .growth-block-note{
-    font-size:10.5px;
+    font-size:12px;
     color:var(--blue-deep);
     opacity:0.65;
-    margin-top:5px;
+    margin-top:8px;
     font-style:italic;
   }
 
@@ -521,12 +513,22 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// Evita que una descripción de clase/giro inusualmente larga desborde la hoja 2
+// (la tarjeta de oferta y el pie de página están debajo, en posiciones fijas).
+function truncate(s, max) {
+  if (s == null) return '';
+  const str = String(s);
+  if (str.length <= max) return str;
+  return str.slice(0, str.lastIndexOf(' ', max)).trimEnd() + '…';
+}
+
 // Íconos en línea (trazo blanco, pensados para ir sobre un círculo de color)
 const ICON_CALENDAR = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
 const ICON_LICENSE = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/><path d="M9 15l2 2 4-4"/></svg>`;
 const ICON_PERCENT = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>`;
 const ICON_SHIELD = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z"/><path d="M9 12l2 2 4-4"/></svg>`;
 const ICON_NEXT_PAGE = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>`;
+const ICON_CHAT = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-4.6 7.5 8.5 8.5 0 0 1-7.8-.2L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
 
 export function buildHoja1(data, assets) {
   const titularLabel = data.titulares.length > 1 ? 'Titulares' : 'Titular';
@@ -602,7 +604,7 @@ export function buildHoja2(data, assets) {
     <div class="datarow">
       <div class="datacell">
         <div class="datacell-label">Clase / Giro protegido</div>
-        <div class="datacell-value">${esc(data.clase)} — ${esc(data.seAplicaA)}</div>
+        <div class="datacell-value">${esc(data.clase)} — ${esc(truncate(data.seAplicaA, 200))}</div>
       </div>
       <div class="datacell">
         <div class="datacell-label">Declaración de uso</div>
@@ -617,72 +619,9 @@ export function buildHoja2(data, assets) {
       <div class="alert-text">
         La ley exige presentar la <strong>Declaración de Uso</strong> dentro de los tres meses posteriores
         al tercer aniversario de su registro. Si no se presenta a tiempo, el IMPI puede <strong>cancelar su marca</strong>
-        de forma automática, sin importar que siga en uso. En la siguiente hoja le explicamos cómo nos encargamos
-        de esto por usted.
+        de forma automática, sin importar que siga en uso. Así se lo resolvemos:
       </div>
     </div>
-  </div>
-  <div class="growth-section">
-    <div class="growth-eyebrow">Lleve su marca más lejos</div>
-    <div class="growth-title">¿Qué puede hacer con su marca? Llévela al siguiente nivel</div>
-    <div class="growth-block">
-      <div class="growth-icon">${ICON_LICENSE}</div>
-      <div>
-        <div class="growth-block-title">Cree una licencia de uso y cobre regalías</div>
-        <div class="growth-block-desc">
-          Registrada su marca, puede autorizar a otros negocios a usarla a cambio de un pago periódico.
-          <strong>Es el primer paso para convertir su negocio en una franquicia</strong>: cada licencia que firme es un
-          ingreso recurrente nuevo, sin abrir una sucursal más ni invertir capital adicional.
-        </div>
-      </div>
-    </div>
-    <div class="growth-block">
-      <div class="growth-icon">${ICON_PERCENT}</div>
-      <div>
-        <div class="growth-block-title">¿Sabía que puede deducir impuestos con su marca?</div>
-        <div class="growth-block-desc">
-          Su marca ya es un activo intangible de su negocio. Bien estructurada, puede formar parte de su
-          contabilidad y sus contratos entre empresas para generar deducciones legales. Potencialice el uso
-          de su marca — <strong>ya no es solo un nombre, es un activo más</strong>.
-        </div>
-        <div class="growth-block-note">Contáctenos junto con su contador y le explicamos cómo, para que él mismo lo verifique.</div>
-      </div>
-    </div>
-    <div class="growth-block">
-      <div class="growth-icon">${ICON_SHIELD}</div>
-      <div>
-        <div class="growth-block-title">Proteja su marca en Amazon y Mercado Libre</div>
-        <div class="growth-block-desc">
-          Con su marca registrada puede inscribirse en los programas de protección de marca de Amazon y
-          Mercado Libre. <strong>Esto le permite reportar y bloquear vendedores que copien sus productos o usen su
-          nombre sin permiso</strong>, además de desbloquear herramientas premium de venta y publicidad exclusivas
-          para marcas registradas.
-        </div>
-        <div class="growth-block-note">¿Prefiere que nosotros gestionemos su inscripción? Contáctenos y lo hacemos por usted.</div>
-      </div>
-    </div>
-  </div>
-  <div class="p-footer">
-    <span>Marca Segura · www.marcasegura.mx</span>
-    <span>Este documento no sustituye el título oficial del IMPI</span>
-  </div>
-</div>
-</body></html>`;
-}
-
-export function buildHoja3(data, assets) {
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@300;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>${SHARED_STYLE.replace(/<\/?style>/g, '')} body{background:transparent;padding:0;}</style>
-</head><body>
-<div class="page p3" id="page-render-target">
-  <div class="p-header">
-    <div>
-      <div class="p-sub">Para usted, como cliente Marca Segura</div>
-      <div class="p-title">Aproveche hoy</div>
-    </div>
-    <img class="p-header-logo" src="data:image/png;base64,${assets.msLogoBase64}" alt="Marca Segura">
   </div>
   <div class="service-card featured">
     <div class="service-title">Monitoreo de Declaración de Uso</div>
@@ -704,13 +643,83 @@ export function buildHoja3(data, assets) {
       </div>
       <span class="price-gift">LE REGALAMOS $3,000</span>
     </div>
-    <div class="price-window">Precio especial de cliente Marca Segura — válido solo si contrata dentro de los primeros 30 días tras recibir su título.</div>
+    <div class="price-window">Precio especial de cliente Marca Segura — válido solo si contrata dentro de los primeros <strong>15 días</strong> tras recibir su título.</div>
+    <div class="info-banner">
+      <div class="info-banner-icon">${ICON_CHAT}</div>
+      <div>
+        <div class="info-banner-title">¿Cómo lo contrato?</div>
+        <div class="info-banner-desc">Responda este mismo mensaje de WhatsApp y le confirmamos su monitoreo en minutos.</div>
+      </div>
+    </div>
   </div>
-  <div class="next-page-block standalone">
-    <div class="next-page-icon">${ICON_NEXT_PAGE}</div>
+  <div class="p-footer">
+    <span>Marca Segura · www.marcasegura.mx</span>
+    <span>Este documento no sustituye el título oficial del IMPI</span>
+  </div>
+</div>
+</body></html>`;
+}
+
+export function buildHoja3(data, assets) {
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@300;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>${SHARED_STYLE.replace(/<\/?style>/g, '')} body{background:transparent;padding:0;}</style>
+</head><body>
+<div class="page p3" id="page-render-target">
+  <div class="p-header">
     <div>
-      <div class="next-page-title">En la siguiente página</div>
-      <div class="next-page-desc">Encontrará el título oficial de su marca, emitido por el IMPI.</div>
+      <div class="p-sub">Lleve su marca más lejos</div>
+      <div class="p-title">Más ideas para su marca</div>
+    </div>
+    <img class="p-header-logo" src="data:image/png;base64,${assets.msLogoBase64}" alt="Marca Segura">
+  </div>
+  <div class="growth-section">
+    <div class="growth-block">
+      <div class="growth-icon">${ICON_LICENSE}</div>
+      <div>
+        <div class="growth-block-title">Cree una licencia de uso y cobre regalías</div>
+        <div class="growth-block-desc">
+          Registrada su marca, puede autorizar a otros negocios a usarla a cambio de un pago periódico.
+          <strong>Es el primer paso para convertir su negocio en una franquicia</strong>: cada licencia que firme es un
+          ingreso recurrente nuevo, sin abrir una sucursal más ni invertir capital adicional. El contrato de
+          licencia se puede inscribir ante el IMPI para que tenga efectos frente a terceros.
+        </div>
+        <div class="growth-block-note">¿Quiere dar este paso? Nosotros le redactamos e inscribimos el contrato de licencia.</div>
+      </div>
+    </div>
+    <div class="growth-block">
+      <div class="growth-icon">${ICON_PERCENT}</div>
+      <div>
+        <div class="growth-block-title">¿Sabía que puede deducir impuestos con su marca?</div>
+        <div class="growth-block-desc">
+          Su marca ya es un activo intangible de su negocio. Bien estructurada, puede incorporarse a su
+          contabilidad con un valor propio y amortizarse, o usarse en contratos entre empresas de su mismo
+          grupo para generar deducciones legales — <strong>ya no es solo un nombre, es un activo más</strong>.
+        </div>
+        <div class="growth-block-note">Contáctenos junto con su contador y le explicamos cómo, para que él mismo lo verifique.</div>
+      </div>
+    </div>
+    <div class="growth-block">
+      <div class="growth-icon">${ICON_SHIELD}</div>
+      <div>
+        <div class="growth-block-title">Proteja su marca en Amazon y Mercado Libre</div>
+        <div class="growth-block-desc">
+          Con su marca registrada puede inscribirse en los programas de protección de marca de Amazon y
+          Mercado Libre, usando su número de registro del IMPI y una cuenta de vendedor en la plataforma.
+          <strong>Esto le permite reportar y bloquear vendedores que copien sus productos o usen su
+          nombre sin permiso</strong>, además de desbloquear herramientas premium de venta y publicidad exclusivas
+          para marcas registradas.
+        </div>
+        <div class="growth-block-note">¿Prefiere que nosotros gestionemos su inscripción? Contáctenos y lo hacemos por usted.</div>
+      </div>
+    </div>
+  </div>
+  <div class="info-banner standalone">
+    <div class="info-banner-icon">${ICON_NEXT_PAGE}</div>
+    <div>
+      <div class="info-banner-title">En la siguiente página</div>
+      <div class="info-banner-desc">Encontrará el título oficial de su marca, emitido por el IMPI.</div>
     </div>
   </div>
   <div class="p-footer">

@@ -284,6 +284,7 @@ const SHARED_STYLE = `<style>
     font-size:14px;
     line-height:1.6;
     max-width:600px;
+    text-align:justify;
   }
 
   /* option cards on page 3 */
@@ -310,6 +311,7 @@ const SHARED_STYLE = `<style>
     margin-top:6px;
     line-height:1.5;
     max-width:520px;
+    text-align:justify;
   }
   .service-desc strong{
     color:var(--blue-ink);
@@ -486,6 +488,7 @@ const SHARED_STYLE = `<style>
     margin-top:8px;
     line-height:1.6;
     max-width:580px;
+    text-align:justify;
   }
   .growth-block-desc strong{
     color:var(--blue-ink);

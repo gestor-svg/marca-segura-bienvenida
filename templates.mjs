@@ -188,6 +188,7 @@ const SHARED_STYLE = `<style>
 
   /* ---------- PAGE 2 & 3 shared ---------- */
   .p2, .p3{ padding:50px 68px; }
+  .p2{ padding-top:38px; padding-bottom:34px; }
   .p3{ display:flex; flex-direction:column; }
   .p-header{
     display:flex;
@@ -221,7 +222,7 @@ const SHARED_STYLE = `<style>
   .p-header-logo{ height:44px; }
 
   .datatable{
-    margin-top:24px;
+    margin-top:16px;
     border:1px solid var(--paper-line);
   }
   .datarow{
@@ -231,7 +232,7 @@ const SHARED_STYLE = `<style>
   .datarow:last-child{ border-bottom:none; }
   .datacell{
     flex:1;
-    padding:13px 18px;
+    padding:10px 16px;
     border-right:1px solid var(--paper-line);
   }
   .datacell:last-child{ border-right:none; }
@@ -250,10 +251,10 @@ const SHARED_STYLE = `<style>
   }
 
   .alert-block{
-    margin-top:20px;
+    margin-top:14px;
     background:var(--blue-ink);
     color:var(--paper);
-    padding:20px 22px;
+    padding:16px 20px;
     display:flex;
     align-items:center;
   }
@@ -283,13 +284,14 @@ const SHARED_STYLE = `<style>
     font-size:14px;
     line-height:1.6;
     max-width:600px;
+    text-align:justify;
   }
 
   /* option cards on page 3 */
   .service-card{
-    margin-top:26px;
+    margin-top:16px;
     border:1.5px solid var(--paper-line);
-    padding:22px 24px;
+    padding:18px 22px;
     position:relative;
   }
   .service-card.featured{
@@ -307,23 +309,24 @@ const SHARED_STYLE = `<style>
     font-size:13px;
     color:var(--blue-deep);
     margin-top:6px;
-    line-height:1.55;
+    line-height:1.5;
     max-width:520px;
+    text-align:justify;
   }
   .service-desc strong{
     color:var(--blue-ink);
     font-weight:700;
   }
   .service-guarantee{
-    margin-top:12px;
+    margin-top:8px;
     font-family:'Fraunces', serif;
-    font-size:19px;
+    font-size:17px;
     color:var(--orange-deep);
     font-weight:600;
     line-height:1.3;
   }
   .price-row{
-    margin-top:20px;
+    margin-top:14px;
     display:flex;
     align-items:flex-start;
     justify-content:center;
@@ -381,11 +384,11 @@ const SHARED_STYLE = `<style>
     margin-bottom:2px;
   }
   .price-window{
-    margin-top:14px;
+    margin-top:10px;
     background:#FFF1E0;
     border:1px solid var(--orange);
     border-radius:3px;
-    padding:10px 14px;
+    padding:8px 14px;
     font-size:12.5px;
     font-weight:600;
     color:var(--orange-deep);
@@ -395,10 +398,10 @@ const SHARED_STYLE = `<style>
   }
 
   .info-banner{
-    margin-top:22px;
+    margin-top:14px;
     background:var(--blue-ink);
     border-radius:2px;
-    padding:16px 20px;
+    padding:14px 20px;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -485,6 +488,7 @@ const SHARED_STYLE = `<style>
     margin-top:8px;
     line-height:1.6;
     max-width:580px;
+    text-align:justify;
   }
   .growth-block-desc strong{
     color:var(--blue-ink);
@@ -630,6 +634,11 @@ export function buildHoja2(data, assets) {
       con tiempo suficiente para presentar su Declaración de Uso ante el IMPI, durante los tres años que dura
       la cobertura. Este servicio normalmente cuesta $5,000 + IVA — pero <strong>por ser cliente Marca Segura,
       hoy lo obtiene en $2,000 MXN</strong> por los tres años.
+    </div>
+    <div class="service-desc">
+      Es fácil pensar que uno se va a acordar solo de la fecha. Pero la realidad es que
+      <strong>apenas 2 de cada 10 personas lo logra</strong> — y es normal: nadie recuerda algo que va a pasar
+      hasta dentro de tres años. Por eso, contratar hoy el monitoreo le evita dolores de cabeza y estrés después.
     </div>
     <div class="service-guarantee">Garantía 100% de satisfacción: si no le avisamos a tiempo, nosotros pagamos el trámite.</div>
     <div class="price-row">

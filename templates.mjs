@@ -381,10 +381,17 @@ const SHARED_STYLE = `<style>
     margin-bottom:2px;
   }
   .price-window{
-    margin-top:12px;
-    font-size:11.5px;
-    color:var(--blue-deep);
-    font-style:italic;
+    margin-top:14px;
+    background:#FFF1E0;
+    border:1px solid var(--orange);
+    border-radius:3px;
+    padding:10px 14px;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--orange-deep);
+  }
+  .price-window strong{
+    text-decoration:underline;
   }
 
   .info-banner{
@@ -636,7 +643,7 @@ export function buildHoja2(data, assets) {
       </div>
       <span class="price-gift">LE REGALAMOS $3,000</span>
     </div>
-    <div class="price-window">Precio especial de cliente Marca Segura — válido solo si contrata dentro de los primeros 30 días tras recibir su título.</div>
+    <div class="price-window">Precio especial de cliente Marca Segura — válido solo si contrata dentro de los primeros <strong>15 días</strong> tras recibir su título.</div>
     <div class="info-banner">
       <div class="info-banner-icon">${ICON_CHAT}</div>
       <div>

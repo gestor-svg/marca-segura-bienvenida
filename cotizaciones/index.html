@@ -152,6 +152,10 @@ fieldset { border: none; padding: 0; margin: 0; }
 .qty-cols .field { margin-bottom: 0; }
 .qty-cols .field label { font-size: 12px; }
 
+.intl-fields { flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.intl-fields .field { margin-bottom: 0; }
+.intl-fields .field label { font-size: 12px; }
+
 .cost-field-row { display: flex; align-items: flex-end; gap: 8px; }
 .cost-field-row .field { flex: 1; margin-bottom: 0; }
 .reset-cost-btn { flex-shrink: 0; background: none; border: 1px solid var(--border); color: var(--ink-faint); border-radius: 8px; padding: 10px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
@@ -417,7 +421,7 @@ fieldset { border: none; padding: 0; margin: 0; }
           <div id="pvItems"></div>
           <div id="pvTotalsBlock">
             <div id="pvTotalsWrap"></div>
-            <p class="pv-disclaimer">Cotización de referencia. Los tiempos son estimados y dependen de los plazos y cargas de trabajo del IMPI, por lo que pueden variar. Precios sujetos a cambio sin previo aviso según la tarifa vigente de Marca Segura. El descuento por pronto pago aplica anticipando o pagando dentro de los primeros 5 días de emisión de esta cotización.</p>
+            <p class="pv-disclaimer" id="pvDisclaimer"></p>
           </div>
           <div id="pvPaymentPlan"></div>
           <div id="pvFiscalAd"></div>
@@ -439,6 +443,57 @@ fieldset { border: none; padding: 0; margin: 0; }
 
   var LS_KEY = "cotizadorCatalogo_v3";
   var IVA_RATE = 0.16;
+
+  var NICE_CLASSES = [
+    "1 — Productos químicos para industria, ciencia, fotografía, agricultura y silvicultura",
+    "2 — Pinturas, barnices, lacas, colorantes y tintas",
+    "3 — Productos cosméticos, perfumería y preparaciones de limpieza",
+    "4 — Aceites, grasas, lubricantes, combustibles y velas",
+    "5 — Productos farmacéuticos y preparaciones médicas",
+    "6 — Metales comunes, aleaciones y materiales de construcción metálicos",
+    "7 — Máquinas, herramientas mecánicas y motores",
+    "8 — Herramientas manuales, cuchillería y armas blancas",
+    "9 — Aparatos científicos, eléctricos, de grabación y ordenadores",
+    "10 — Aparatos quirúrgicos, médicos y odontológicos",
+    "11 — Aparatos de alumbrado, calefacción y agua",
+    "12 — Vehículos y aparatos de locomoción",
+    "13 — Armas de fuego, municiones y explosivos",
+    "14 — Metales preciosos, joyería y relojería",
+    "15 — Instrumentos musicales",
+    "16 — Papel, cartón, productos de imprenta y papelería",
+    "17 — Caucho, goma, materias plásticas y tubos flexibles",
+    "18 — Cuero, pieles y artículos de equipaje",
+    "19 — Materiales de construcción no metálicos",
+    "20 — Muebles, espejos y contenedores no metálicos",
+    "21 — Utensilios domésticos, cristalería y porcelana",
+    "22 — Cuerdas, redes, tiendas de campaña y velas",
+    "23 — Hilos e hilados para textiles",
+    "24 — Tejidos, ropa de hogar y cortinas",
+    "25 — Prendas de vestir, calzado y artículos de sombrerería",
+    "26 — Encajes, botones, flores artificiales y adornos",
+    "27 — Alfombras, felpudos y revestimientos de suelos",
+    "28 — Juegos, juguetes y artículos de deporte",
+    "29 — Carne, pescado, frutas conservadas y productos lácteos",
+    "30 — Café, té, cacao, pan, pastas y chocolate",
+    "31 — Productos agrícolas en bruto y animales vivos",
+    "32 — Cervezas y bebidas sin alcohol",
+    "33 — Bebidas alcohólicas",
+    "34 — Tabaco, cigarrillos y artículos para fumadores",
+    "35 — Publicidad y gestión de negocios comerciales",
+    "36 — Seguros, operaciones financieras e inmobiliarias",
+    "37 — Construcción, minería y perforación",
+    "38 — Telecomunicaciones",
+    "39 — Transporte, embalaje y organización de viajes",
+    "40 — Reciclaje, purificación y servicios de impresión",
+    "41 — Educación, entretenimiento y actividades deportivas",
+    "42 — Servicios científicos, tecnológicos y de software",
+    "43 — Restauración y hospedaje temporal",
+    "44 — Servicios médicos, veterinarios y de belleza",
+    "45 — Servicios jurídicos y de seguridad"
+  ].map(function (line) {
+    var idx = line.indexOf(" — ");
+    return { num: line.slice(0, idx), title: line.slice(idx + 3) };
+  });
 
   var DEFAULT_CATALOG = [
     {
@@ -604,6 +659,28 @@ fieldset { border: none; padding: 0; margin: 0; }
       escalaPorClase: false,
       costoBase: 0,
       costoPorClaseExtra: 0
+    },
+    {
+      id: "marca_internacional",
+      nombre: "Marca Internacional",
+      nombreDoc: "Marca Internacional",
+      incluye: [
+        "Gestión de la solicitud de registro de marca ante la autoridad nacional correspondiente del país seleccionado",
+        "Seguimiento del expediente durante el proceso ante dicha autoridad",
+        "Entrega de la constancia o título de registro emitido por la autoridad nacional correspondiente"
+      ],
+      tiempo: "Varía según el país y los tiempos de resolución de la autoridad nacional correspondiente",
+      etapas: [],
+      introEtapas: "",
+      requisitos: [
+        "Nombre o logotipo definitivo de la marca",
+        "País donde se solicitará el registro",
+        "Identificación oficial del titular"
+      ],
+      escalaPorClase: false,
+      costoBase: 0,
+      costoPorClaseExtra: 0,
+      esInternacional: true
     }
   ];
 
@@ -622,13 +699,22 @@ fieldset { border: none; padding: 0; margin: 0; }
     if (!item.nombreDoc) item.nombreDoc = item.nombre;
     if (!item.etapas) item.etapas = [];
     if (item.introEtapas === undefined) item.introEtapas = "";
+    if (item.esInternacional === undefined) item.esInternacional = false;
   });
 
   function getItem(id) { return CATALOG.filter(function (c) { return c.id === id; })[0]; }
 
-  function fmtMoney(n) {
+  function fmtMoney(n, currency) {
+    currency = currency || "MXN";
     if (!isFinite(n)) return "—";
-    return n.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+    return n.toLocaleString(currency === "USD" ? "en-US" : "es-MX", { style: "currency", currency: currency, maximumFractionDigits: 0 });
+  }
+  function getQuoteCurrency() {
+    return rows.some(function (r) { return r.moneda === "USD"; }) ? "USD" : "MXN";
+  }
+  function niceClassLabel(num) {
+    var cls = NICE_CLASSES.filter(function (c) { return c.num === num; })[0];
+    return cls ? ("Clase " + cls.num + " — " + cls.title) : "";
   }
   function linesToArray(text) {
     return text.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
@@ -740,10 +826,17 @@ fieldset { border: none; padding: 0; margin: 0; }
         '<div class="field"><label>Cantidad de marcas</label><input type="number" class="qty-cantidad" min="1" step="1" value="1" /></div>' +
         '<div class="field qty-field-clases"><label>Clases de Niza (por marca)</label><input type="number" class="qty-clases" min="1" step="1" value="1" /></div>' +
       '</div>' +
+      '<div class="intl-fields" style="display:none;">' +
+        '<div class="field"><label>País de registro</label><input type="text" class="intl-pais" placeholder="Ej. Estados Unidos" /></div>' +
+        '<div class="field"><label>Clase de Niza</label><select class="intl-clase"><option value="">Selecciona una clase…</option>' +
+          NICE_CLASSES.map(function (c) { return '<option value="' + c.num + '">' + c.num + ' — ' + c.title + '</option>'; }).join("") +
+        '</select></div>' +
+        '<div class="field"><label>Moneda</label><select class="intl-moneda"><option value="MXN" selected>Pesos mexicanos (MXN)</option><option value="USD">Dólares americanos (USD)</option></select></div>' +
+      '</div>' +
       '<div class="cost-field-row">' +
         '<div class="field">' +
           '<label>Costo unitario (por marca) <span class="cost-manual-tag" style="display:none;">· editado a mano</span></label>' +
-          '<div class="currency-input-wrap"><span>$</span><input type="number" class="cost-input" min="0" step="100" /></div>' +
+          '<div class="currency-input-wrap"><span class="cost-currency-symbol">$</span><input type="number" class="cost-input" min="0" step="100" /></div>' +
         '</div>' +
         '<button type="button" class="reset-cost-btn" title="Volver a la tarifa del catálogo">↺ Catálogo</button>' +
       '</div>' +
@@ -768,6 +861,9 @@ fieldset { border: none; padding: 0; margin: 0; }
       costoManual: false,
       comentarioEnabled: false,
       comentarioTexto: "",
+      paisRegistro: "",
+      claseNiza: "",
+      moneda: "MXN",
       costInput: el.querySelector(".cost-input"),
       manualTag: el.querySelector(".cost-manual-tag"),
       warnEl: el.querySelector(".row-warn")
@@ -779,11 +875,16 @@ fieldset { border: none; padding: 0; margin: 0; }
     var clasesInput = el.querySelector(".qty-clases");
     var qtyClasesField = el.querySelector(".qty-field-clases");
     var costInput = row.costInput;
+    var costCurrencySymbol = el.querySelector(".cost-currency-symbol");
     var resetBtn = el.querySelector(".reset-cost-btn");
     var removeBtn = el.querySelector(".remove-row-btn");
     var commentToggleField = el.querySelector(".row-comment-toggle-field");
     var commentToggle = el.querySelector(".comment-toggle");
     var commentText = el.querySelector(".comment-text");
+    var intlFields = el.querySelector(".intl-fields");
+    var intlPaisInput = el.querySelector(".intl-pais");
+    var intlClaseSelect = el.querySelector(".intl-clase");
+    var intlMonedaSelect = el.querySelector(".intl-moneda");
 
     function syncClasesVisibility() {
       var item = getItem(row.tramiteId);
@@ -798,6 +899,13 @@ fieldset { border: none; padding: 0; margin: 0; }
       }
       commentText.style.display = (showToggle && row.comentarioEnabled) ? "block" : "none";
     }
+    function syncIntlVisibility() {
+      var item = getItem(row.tramiteId);
+      var show = !!item.esInternacional;
+      intlFields.style.display = show ? "flex" : "none";
+      if (!show) { row.moneda = "MXN"; intlMonedaSelect.value = "MXN"; }
+      costCurrencySymbol.textContent = (show && row.moneda === "USD") ? "US$" : "$";
+    }
     function updateWarn() {
       row.warnEl.innerHTML = row.unitCost > 0 ? "" : '<span class="no-price-warn">Sin tarifa — defínela aquí o en «Configurar catálogo»</span>';
     }
@@ -806,6 +914,7 @@ fieldset { border: none; padding: 0; margin: 0; }
       row.tramiteId = select.value;
       syncClasesVisibility();
       syncCommentVisibility();
+      syncIntlVisibility();
       row.costoManual = false;
       recomputeRowUnitCost(row);
       updateWarn();
@@ -818,6 +927,19 @@ fieldset { border: none; padding: 0; margin: 0; }
     });
     commentText.addEventListener("input", function () {
       row.comentarioTexto = commentText.value;
+      renderPreview();
+    });
+    intlPaisInput.addEventListener("input", function () {
+      row.paisRegistro = intlPaisInput.value;
+      renderPreview();
+    });
+    intlClaseSelect.addEventListener("change", function () {
+      row.claseNiza = intlClaseSelect.value;
+      renderPreview();
+    });
+    intlMonedaSelect.addEventListener("change", function () {
+      row.moneda = intlMonedaSelect.value;
+      costCurrencySymbol.textContent = row.moneda === "USD" ? "US$" : "$";
       renderPreview();
     });
     cantidadInput.addEventListener("input", function () {
@@ -853,6 +975,7 @@ fieldset { border: none; padding: 0; margin: 0; }
 
     syncClasesVisibility();
     syncCommentVisibility();
+    syncIntlVisibility();
     recomputeRowUnitCost(row);
     updateWarn();
     renderPreview();
@@ -904,7 +1027,8 @@ fieldset { border: none; padding: 0; margin: 0; }
   // ---------- fiscal impact / ROI ad (fixed illustrative example, always for 1 marca) ----------
   function computeFiscalAd() {
     var registroRows = rows.filter(function (r) { return r.tramiteId.indexOf("registro_") === 0; });
-    var refRow = registroRows.length ? registroRows[0] : (rows.length ? rows[0] : null);
+    var eligibleRows = rows.filter(function (r) { return !getItem(r.tramiteId).esInternacional; });
+    var refRow = registroRows.length ? registroRows[0] : (eligibleRows.length ? eligibleRows[0] : null);
     var costoUnaMarca = refRow ? (refRow.unitCost || 0) : 0;
 
     var ingresosMensuales = 100000;
@@ -930,7 +1054,7 @@ fieldset { border: none; padding: 0; margin: 0; }
   }
 
   function renderFiscalAd() {
-    if (!$("fiscalAdToggle").checked || !rows.length) { $("pvFiscalAd").innerHTML = ""; return; }
+    if (!$("fiscalAdToggle").checked || !rows.length || getQuoteCurrency() === "USD") { $("pvFiscalAd").innerHTML = ""; return; }
     var f = computeFiscalAd();
     var equilibrioTxt = f.mesesEquilibrio != null ? Math.max(0, Math.round(f.mesesEquilibrio)) + " meses" : "—";
     var roiTxt = f.roi10 != null ? fmtPct(f.roi10) : "—";
@@ -969,12 +1093,19 @@ fieldset { border: none; padding: 0; margin: 0; }
     $("pvDate").textContent = "Zapopan, Jalisco" + (dateLong ? (" a " + dateLong) : "");
     $("pvTo").innerHTML = escapeHtml(clientName || "Nombre del cliente") + (brandName ? ("<br><span class='marca-line'>" + escapeHtml(brandName) + "</span>") : "");
 
+    var curr = getQuoteCurrency();
     var itemsHtml = "";
     rows.forEach(function (row) {
       var item = getItem(row.tramiteId);
       var unitCost = row.unitCost || 0;
       var subtotalLine = unitCost * row.cantidad;
-      var qtyTxt = row.cantidad + " marca(s)" + (item.escalaPorClase ? " · " + row.clases + " clase(s) de Niza c/u" : "");
+      var qtyTxt;
+      if (item.esInternacional) {
+        var claseLbl = row.claseNiza ? niceClassLabel(row.claseNiza) : "clase por definir";
+        qtyTxt = row.cantidad + " marca(s) · " + (row.paisRegistro.trim() || "país por definir") + " · " + claseLbl + " · " + row.moneda;
+      } else {
+        qtyTxt = row.cantidad + " marca(s)" + (item.escalaPorClase ? " · " + row.clases + " clase(s) de Niza c/u" : "");
+      }
       var incluyeHtml = item.incluye.map(function (l) { return "<li>" + escapeHtml(l) + "</li>"; }).join("");
       var requisitosHtml = item.requisitos.map(function (l) { return "<li>" + escapeHtml(l) + "</li>"; }).join("");
 
@@ -990,9 +1121,9 @@ fieldset { border: none; padding: 0; margin: 0; }
       }
 
       var costHtml = unitCost > 0
-        ? '<div class="pv-cost-line">Costo unitario (por marca): <b>' + fmtMoney(unitCost) + '</b></div>' +
+        ? '<div class="pv-cost-line">Costo unitario (por marca): <b>' + fmtMoney(unitCost, curr) + '</b></div>' +
           '<div class="pv-cost-line">Cantidad: ' + qtyTxt + '</div>' +
-          '<div class="pv-subtotal-row"><span class="lbl2">Subtotal de este trámite</span><span class="val2">' + fmtMoney(subtotalLine) + '</span></div>' +
+          '<div class="pv-subtotal-row"><span class="lbl2">Subtotal de este trámite</span><span class="val2">' + fmtMoney(subtotalLine, curr) + '</span></div>' +
           (item.notaCosto ? '<div class="pv-item-nota">' + escapeHtml(item.notaCosto) + '</div>' : "")
         : '<div class="pv-cost-line"><span class="no-price-warn">Costo por definir</span></div>';
 
@@ -1020,19 +1151,28 @@ fieldset { border: none; padding: 0; margin: 0; }
     if (rows.length) {
       var t = computeTotals();
       var totalsHtml = '<div class="pv-totals">';
-      totalsHtml += '<div class="pv-totals-row"><span>Subtotal</span><span>' + fmtMoney(t.subtotal) + '</span></div>';
-      if (t.discountPct > 0) totalsHtml += '<div class="pv-totals-row"><span>Descuento por pronto pago (-' + t.discountPct + '%)</span><span>-' + fmtMoney(t.discountAmt) + '</span></div>';
+      totalsHtml += '<div class="pv-totals-row"><span>Subtotal</span><span>' + fmtMoney(t.subtotal, curr) + '</span></div>';
+      if (t.discountPct > 0) totalsHtml += '<div class="pv-totals-row"><span>Descuento por pronto pago (-' + t.discountPct + '%)</span><span>-' + fmtMoney(t.discountAmt, curr) + '</span></div>';
       if (t.financingPct > 0) {
         var financingLabel = "Costo por financiamiento" + (t.financingMonths > 0 ? " a " + t.financingMonths + " meses" : "") + " (+" + t.financingPct + "%)";
-        totalsHtml += '<div class="pv-totals-row"><span>' + escapeHtml(financingLabel) + '</span><span>+' + fmtMoney(t.financingAmt) + '</span></div>';
+        totalsHtml += '<div class="pv-totals-row"><span>' + escapeHtml(financingLabel) + '</span><span>+' + fmtMoney(t.financingAmt, curr) + '</span></div>';
       }
-      if (t.ivaOn) totalsHtml += '<div class="pv-totals-row"><span>IVA (16%)</span><span>' + fmtMoney(t.ivaAmt) + '</span></div>';
-      totalsHtml += '<div class="pv-totals-row grand"><span class="lbl3">Gran total</span><span class="val3">' + fmtMoney(t.grandTotal) + '</span></div>';
+      if (t.ivaOn) totalsHtml += '<div class="pv-totals-row"><span>IVA (16%)</span><span>' + fmtMoney(t.ivaAmt, curr) + '</span></div>';
+      totalsHtml += '<div class="pv-totals-row grand"><span class="lbl3">Gran total</span><span class="val3">' + fmtMoney(t.grandTotal, curr) + '</span></div>';
       totalsHtml += '</div>';
       $("pvTotalsWrap").innerHTML = totalsHtml;
     } else {
       $("pvTotalsWrap").innerHTML = "";
     }
+
+    var hasIntl = rows.some(function (r) { return getItem(r.tramiteId).esInternacional; });
+    var hasNonIntl = rows.some(function (r) { return !getItem(r.tramiteId).esInternacional; });
+    var autoridadTxt = hasIntl
+      ? (hasNonIntl ? "del IMPI y/o de la autoridad nacional correspondiente en cada país" : "de la autoridad nacional correspondiente en cada país")
+      : "del IMPI";
+    var disclaimerHtml = "Cotización de referencia. Los tiempos son estimados y dependen de los plazos y cargas de trabajo " + autoridadTxt + ", por lo que pueden variar. Precios sujetos a cambio sin previo aviso según la tarifa vigente de Marca Segura. El descuento por pronto pago aplica anticipando o pagando dentro de los primeros 5 días de emisión de esta cotización.";
+    if (curr === "USD") disclaimerHtml += " Esta cotización en USD se factura en pesos mexicanos al tipo de cambio del día de la liquidación de la factura.";
+    $("pvDisclaimer").textContent = disclaimerHtml;
 
     renderPaymentPlan();
     renderFiscalAd();
@@ -1334,17 +1474,18 @@ fieldset { border: none; padding: 0; margin: 0; }
     }
 
     var t = computeTotals();
+    var curr = getQuoteCurrency();
     var sum = payments.reduce(function (s, p) { return s + (p.monto || 0); }, 0);
     if (Math.abs(sum - t.grandTotal) < 1) {
-      hintEl.textContent = "Suma de pagos: " + fmtMoney(sum) + " — coincide con el gran total.";
+      hintEl.textContent = "Suma de pagos: " + fmtMoney(sum, curr) + " — coincide con el gran total.";
       hintEl.className = "hint ok";
     } else {
-      hintEl.textContent = "Suma de pagos: " + fmtMoney(sum) + " de " + fmtMoney(t.grandTotal) + " (gran total) — no coincide.";
+      hintEl.textContent = "Suma de pagos: " + fmtMoney(sum, curr) + " de " + fmtMoney(t.grandTotal, curr) + " (gran total) — no coincide.";
       hintEl.className = "hint warn";
     }
 
     var rowsHtml = activePayments.map(function (p, i) {
-      return '<div class="pv-payment-row"><span class="pp-num">Pago ' + (i + 1) + '</span><span class="pp-cuando">' + escapeHtml(p.cuando || "—") + '</span><span class="pp-monto">' + fmtMoney(p.monto) + '</span></div>';
+      return '<div class="pv-payment-row"><span class="pp-num">Pago ' + (i + 1) + '</span><span class="pp-cuando">' + escapeHtml(p.cuando || "—") + '</span><span class="pp-monto">' + fmtMoney(p.monto, curr) + '</span></div>';
     }).join("");
 
     $("pvPaymentPlan").innerHTML = '<div class="pv-payment-plan"><p class="pp-title">Plan de pagos</p>' + rowsHtml + '</div>';
